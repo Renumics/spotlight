@@ -46,12 +46,18 @@
           export CHROME_BIN=${pkgs.chromium}/bin/chromium
           export FIREFOX_BIN=${pkgs.firefox}/bin/firefox
 
+          # Pin uv to this flake's Python. Otherwise uv prefers its own managed
+          # interpreters (e.g. a newer 3.14) whenever it (re)creates .venv, and
+          # it recreates a .venv whose interpreter does not match this one.
+          export UV_PYTHON=${pkgs.python312}/bin/python3
+          export UV_PYTHON_DOWNLOADS=never
+
           if [[ -d "./.venv" ]]; then
             VIRTUAL_ENV="$(pwd)/.venv"
           fi
 
           if [[ -z ''${VIRTUAL_ENV:-} || ! -d ''${VIRTUAL_ENV:-} ]]; then
-            uv venv -p "$(command -v python3)"
+            uv venv -p "$UV_PYTHON"
             VIRTUAL_ENV="$(pwd)/.venv"
           fi
 
