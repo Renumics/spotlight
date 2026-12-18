@@ -109,7 +109,7 @@
         "@babel/core": "^7.29.7",
         "@babel/plugin-transform-runtime": "^7.29.7",
         "@babel/runtime": "^7.29.10",
-        "@openapitools/openapi-generator-cli": "^2.42.0",
+        "@openapitools/openapi-generator-cli": "^2.44.1",
         "@rolldown/plugin-babel": "^0.2.4",
         "@testing-library/react": "^14.3.1",
         "@types/chroma-js": "^2.4.5",
@@ -151,7 +151,7 @@
         "ts-jest": "^29.4.15",
         "twin.macro": "^3.4.1",
         "typescript": "^5.9.3",
-        "vite": "^8.3.5"
+        "vite": "^8.4.3"
     },
     "babelMacros": {
         "twin": {
