@@ -38,7 +38,7 @@
 
           export LD_LIBRARY_PATH=${pkgs.lib.makeLibraryPath [
             pkgs.stdenv.cc.cc.lib pkgs.zlib pkgs.ffmpeg_9-headless
-          ]}:$LD_LIBRARY_PATH
+          ]}
 
           export PIP_IGNORE_INSTALLED=1
 
