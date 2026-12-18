@@ -411,11 +411,24 @@ jobs:
             - name: '🎥 Set up FFMpeg (Ubuntu)'
               if: runner.os == 'Linux'
               env:
-                  FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-linux64-lgpl-shared-9.0.tar.xz
+                  GH_TOKEN: ${{ github.token }}
+                  FFMPEG_MAJOR: '9'
+              # BtbN's "latest" release only carries builds of the newest FFmpeg
+              # release branches, named after the minor version (e.g. n9.1), so
+              # pick the newest build of the pinned major version.
               run: |
+                  FFMPEG_ASSET="$(gh api repos/BtbN/FFmpeg-Builds/releases/tags/latest \
+                      --jq ".assets[].name | select(test(\"^ffmpeg-n${FFMPEG_MAJOR}\\\\.[0-9]+-latest-linux64-lgpl-shared-${FFMPEG_MAJOR}\\\\.[0-9]+\\\\.tar\\\\.xz$\"))" \
+                      | sort -V | tail -n 1)"
+                  if [[ -z "$FFMPEG_ASSET" ]]; then
+                      echo "::error::No FFmpeg ${FFMPEG_MAJOR}.x build found in BtbN/FFmpeg-Builds latest release"
+                      exit 1
+                  fi
+                  echo "Using ${FFMPEG_ASSET}"
                   FFMPEG_DIR="${RUNNER_TEMP}/ffmpeg"
                   mkdir -p "$FFMPEG_DIR"
-                  curl -fsSL --retry 5 --retry-all-errors -o "${RUNNER_TEMP}/ffmpeg.tar.xz" "$FFMPEG_URL"
+                  curl -fsSL --retry 5 --retry-all-errors -o "${RUNNER_TEMP}/ffmpeg.tar.xz" \
+                      "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/${FFMPEG_ASSET}"
                   tar -xJf "${RUNNER_TEMP}/ffmpeg.tar.xz" -C "$FFMPEG_DIR" --strip-components=1
                   echo "${FFMPEG_DIR}/bin" >> "$GITHUB_PATH"
                   echo "LD_LIBRARY_PATH=${FFMPEG_DIR}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" >> "$GITHUB_ENV"
