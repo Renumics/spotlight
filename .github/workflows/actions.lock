@@ -3,6 +3,8 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/check-actions.yml':
+        - 'actions/checkout@v6.1.0'
     '.github/workflows/ci.yml':
         - '8bitjonny/gh-get-current-pr@4.0.0'
         - 'actions/checkout@v6.1.0'
