@@ -8,3 +8,7 @@ overrides:
     # No patched 7.x-13.x release exists; jest 30 (^13) and rimraf 3 (via eslint 8,
     # called with glob disabled) work with the 14.x API.
     'glob@<14.0.6': ^14.0.9
+    # GHSA: minimatch 7.x-11.0.7 has a globparts ReDoS and an escape() mismatch.
+    # No patched 10.x exists; test-exclude (jest coverage) wants ^10 but only uses the
+    # `minimatch` function, which 11.x keeps.
+    'minimatch@>=7.0.0 <11.0.8': ^11.0.8
