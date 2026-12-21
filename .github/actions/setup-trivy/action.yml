@@ -1,0 +1,33 @@
+name: Setup Trivy
+author: Renumics GmbH
+description: |
+    Install a pinned Trivy release and verify its checksum. Replaces
+    `aquasecurity/setup-trivy`, which `gh actions-lock --verify` cannot read
+    with the workflow token because of the IP allow list of the `aquasecurity`
+    organization.
+inputs:
+    version:
+        description: Trivy version without `v` prefix
+        default: 0.77.0
+    sha256:
+        description: SHA-256 checksum of `trivy_<version>_Linux-64bit.tar.gz`
+        default: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+runs:
+    using: composite
+    steps:
+        - name: Install Trivy ${{ inputs.version }}
+          env:
+              TRIVY_VERSION: ${{ inputs.version }}
+              TRIVY_SHA256: ${{ inputs.sha256 }}
+          run: |
+              if [[ "$RUNNER_OS" != 'Linux' || "$RUNNER_ARCH" != 'X64' ]]; then
+                  echo "::error::Only Linux X64 runners are supported."
+                  exit 1
+              fi
+              ARCHIVE="${RUNNER_TEMP}/trivy.tar.gz"
+              curl -fsSL --retry 5 --retry-all-errors -o "$ARCHIVE" \
+                  "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+              echo "${TRIVY_SHA256}  ${ARCHIVE}" | sha256sum -c -
+              tar -xzf "$ARCHIVE" -C /usr/local/bin trivy
+              trivy --version
+          shell: bash

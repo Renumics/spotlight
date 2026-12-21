@@ -16,7 +16,6 @@ workflows:
         - 'actions/setup-python@v6.3.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'actions/upload-pages-artifact@v3.0.1'
-        - 'aquasecurity/setup-trivy@v0.3.1'
         - 'astral-sh/setup-uv@5a7eac68fb9809dea845d802897dc5c723910fa3'
         - 'federicocarboni/setup-ffmpeg@v3.1'
         - 'lancemccarthy/action-azureblobupload@v3.5.0'
@@ -27,7 +26,7 @@ workflows:
     '.github/workflows/pr.yml':
         - 'thollander/actions-comment-pull-request@v3.0.1'
     '.github/workflows/scan.yml':
-        - 'aquasecurity/setup-trivy@v0.3.1'
+        - 'actions/checkout@v6.1.0'
         - 'github/codeql-action@v4.39.6'
 dependencies:
     '8bitjonny/gh-get-current-pr@4.0.0':
@@ -35,16 +34,6 @@ dependencies:
         commit: 'sha1-4056877062a1f3b624d5d4c2bedefa9cf51435c9'
         owner_id: 32591853
         repo_id: 249225413
-    'actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb':
-        ref: 'v5.0.1'
-        commit: 'sha1-9255dc7a253b0ccc959486e2bca901246202afeb'
-        owner_id: 44036562
-        repo_id: 215566462
-    'actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8':
-        ref: 'v6.0.1'
-        commit: 'sha1-8e8c483db84b4bee98b60c0593521ed34d9990e8'
-        owner_id: 44036562
-        repo_id: 197814629
     'actions/checkout@v6.1.0':
         ref: 'v6.1.0'
         commit: 'sha1-d23441a48e516b6c34aea4fa41551a30e30af803'
@@ -97,14 +86,6 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@v4'
-    'aquasecurity/setup-trivy@v0.3.1':
-        ref: 'v0.3.1'
-        commit: 'sha1-81e514348e19b6112ce2a7e3ecbafe19c1e1f567'
-        owner_id: 12783832
-        repo_id: 869952525
-        uses:
-            - 'actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb'
-            - 'actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8'
     'astral-sh/setup-uv@5a7eac68fb9809dea845d802897dc5c723910fa3':
         ref: 'v7.1.3'
         commit: 'sha1-5a7eac68fb9809dea845d802897dc5c723910fa3'

@@ -558,10 +558,7 @@ jobs:
               with:
                   persist-credentials: false
             - name: Install Trivy
-              uses: aquasecurity/setup-trivy@v0.3.1
-              with:
-                  version: v0.77.0
-                  cache: 'true'
+              uses: $/.github/actions/setup-trivy
             # Runtime dependencies from `uv.lock` (Python package) and
             # `pnpm-lock.yaml` (bundled frontend) only, Trivy leaves out dev
             # dependencies.

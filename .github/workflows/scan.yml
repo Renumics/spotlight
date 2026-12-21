@@ -28,11 +28,12 @@ jobs:
             VULN_TYPES: os,library
             TIMEOUT: 10m0s
         steps:
-            - name: Install Trivy
-              uses: aquasecurity/setup-trivy@v0.3.1
+            - name: Checkout code
+              uses: actions/checkout@v6.1.0
               with:
-                  version: v0.77.0
-                  cache: 'true'
+                  persist-credentials: false
+            - name: Install Trivy
+              uses: $/.github/actions/setup-trivy
             - name: Download SBOM of latest release
               id: download
               env:
