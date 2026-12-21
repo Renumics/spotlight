@@ -1,5 +1,8 @@
 paths:
     .github/workflows/**/*.yml:
         ignore:
-            # actionlint does not support same-repository `uses: $/...` refs yet
-            - 'specifying action "\$/\.github/.+" in invalid format because ref is missing'
+            # actionlint 1.7.12 rejects self-repository `uses: $/…` references,
+            # which workflow lockfiles require for local actions
+            # (rhysd/actionlint#711).
+            - 'specifying action "\$/[^"]*" in invalid format because ref is missing'
+            - 'reusable workflow call "\$/[^"]*" at "uses" is not following the format'

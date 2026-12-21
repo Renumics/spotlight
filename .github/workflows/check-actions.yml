@@ -1,14 +1,12 @@
 name: Check GitHub Actions
 
+# Inlined from the `check-actions` and `scan-actions` actions of the private
+# `renumics/actions` repository, which public repositories cannot use.
+
 on:
-    push:
-        paths:
-            - '.github/**'
     pull_request:
-        paths:
-            - '.github/**'
-    schedule:
-        - cron: '0 6 * * 1'
+    push:
+        branches: [main]
     workflow_dispatch:
 
 permissions:
@@ -21,35 +19,53 @@ env:
     GH_ACTIONS_LOCK_VERSION: v0.5.1
 
 jobs:
-    check-actions:
-        name: '🔍 Check GitHub Actions'
-        # Run `push` for internal branches only, `pull_request` for forks only.
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    check:
+        name: '🔍 Check Actions'
         runs-on: ubuntu-latest
+        permissions:
+            actions: read
+            contents: read
+            security-events: write
         steps:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
                   persist-credentials: false
-            - name: Verify actions lockfile
-              if: success() || failure()
-              env:
-                  GH_TOKEN: ${{ github.token }}
-              run: |
-                  gh extension install github/gh-actions-lock --pin "$GH_ACTIONS_LOCK_VERSION"
-                  gh actions-lock --verify
-            - name: Run actionlint
-              if: success() || failure()
+            # Ignored messages are configured in `.github/actionlint.yaml`.
+            - name: Check actions
               run: |
                   ARCHIVE="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
-                  curl -fsSL -o "${RUNNER_TEMP}/${ARCHIVE}" \
+                  curl -fsSL --retry 5 --retry-all-errors -o "${RUNNER_TEMP}/${ARCHIVE}" \
                       "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${ARCHIVE}"
                   echo "${ACTIONLINT_SHA256}  ${RUNNER_TEMP}/${ARCHIVE}" | sha256sum -c -
                   tar -xzf "${RUNNER_TEMP}/${ARCHIVE}" -C "$RUNNER_TEMP" actionlint
                   "${RUNNER_TEMP}/actionlint" -color
-            - name: Run zizmor
-              if: success() || failure()
-              env:
-                  GH_TOKEN: ${{ github.token }}
-              # Informational findings (e.g. trusted publishing) are not enforced.
-              run: pipx run "zizmor==${ZIZMOR_VERSION}" --format github --min-severity low .github
+            # Forks and Dependabot cannot upload SARIF.
+            - name: Scan actions
+              if: >-
+                  (success() || failure())
+                  && github.actor != 'dependabot[bot]'
+                  && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+              uses: zizmorcore/zizmor-action@v0.9.2
+              with:
+                  inputs: .
+                  advanced-security: 'true'
+                  min-severity: low
+                  min-confidence: low
+                  online-audits: 'false'
+                  version: ${{ env.ZIZMOR_VERSION }}
+
+    lockfile:
+        name: '🔒 Verify actions.lock'
+        runs-on: ubuntu-latest
+        env:
+            GH_TOKEN: ${{ github.token }}
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6.1.0
+              with:
+                  persist-credentials: false
+            - name: Install gh-actions-lock
+              run: gh extension install github/gh-actions-lock --pin "$GH_ACTIONS_LOCK_VERSION"
+            - name: Verify actions.lock
+              run: gh actions-lock --verify
