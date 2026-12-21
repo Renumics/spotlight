@@ -199,6 +199,10 @@ torch = { index = "pytorch-cpu" }
 torchcodec = { index = "pytorch-cpu" }
 torchvision = { index = "pytorch-cpu" }
 
+[tool.hatch.build]
+# Not tracked by git, see the `statics` target in the Makefile.
+artifacts = ["/renumics/spotlight/backend/statics"]
+
 [tool.hatch.build.targets.sdist]
 include = [
   "/renumics/spotlight",

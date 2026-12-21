@@ -10,6 +10,7 @@ help: ## Print this help message
 
 .PHONY: init
 init: ## Locally install all dev dependencies
+init: statics
 	uv sync --all-extras --no-group playbook
 	pnpm install
 
@@ -39,6 +40,7 @@ typecheck: ## Typecheck all source files
 TABLE_FILE ?= "data/tables/tallymarks-small.h5"
 .PHONY: dev
 dev: ## Start dev setup
+dev: statics
 	SPOTLIGHT_TABLE_FILE=$(TABLE_FILE) SPOTLIGHT_DEV=$${SPOTLIGHT_DEV:-true} uv run spotlight --analyze-all
 
 .PHONY: datasets
@@ -54,12 +56,19 @@ hdf5-datasets: ## Build HDF5 datasets only
 	uv run python ./scripts/generate_multimodal_test_data.py -o build/datasets/
 	uv run python ./scripts/generate_demo_test_data_ultra.py -o build/datasets/
 
+# The link is not tracked by git: a dangling symlink breaks the download of the
+# repository as GitHub action (`uses: $/.github/actions/...`).
+.PHONY: statics
+statics: ## Link built frontend into the Python package
+	ln -nsf ../../../build/frontend renumics/spotlight/backend/statics
+
 .PHONY: build
 build: ## Build package
 build: build-frontend build-wheel
 
 .PHONY: build-frontend
 build-frontend: ## Build react frontend
+build-frontend: statics
 	# the version is shown in the frontend (see `.env`), compute it unless given
 	export VERSION="$${VERSION:-$$(uv run uv-dynamic-versioning)}"
 	NODE_OPTIONS=--max-old-space-size=32768 pnpm run build
@@ -79,7 +88,7 @@ build-wheel: ## Build installable python package
 	trap onexit EXIT
 	VERSION="$$(uv run uv-dynamic-versioning)"
 	sed -i "s/^\(__version__ = \).*/\1\"$${VERSION}\"/" renumics/spotlight/__version__.py
-	rm renumics/spotlight/backend/statics
+	rm -rf renumics/spotlight/backend/statics
 	cp -Tr build/frontend renumics/spotlight/backend/statics
 	uv build
 	mkdir -p build/dist/
@@ -122,7 +131,7 @@ test-ui: test-ui-chrome test-ui-firefox
 	uv run pytest --durations=5 -s -m "not skip_firefox" --backendBaseUrl=$$BACKEND_BASE_URL --frontendBaseUrl=$$FRONTEND_BASE_URL $${CI:+--headless} --browser firefox tests/ui
 
 .PHONY: test-ui-%
-test-ui-%:
+test-ui-%: statics
 	export SPOTLIGHT_DEV=False
 	function teardown {
 		# stop the server and wait for it to exit
