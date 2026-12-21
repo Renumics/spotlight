@@ -15,7 +15,7 @@ jobs:
         steps:
             - name: '🖍 Comment GUI screenshots'
               if: github.actor != 'dependabot[bot]'
-              uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b
+              uses: thollander/actions-comment-pull-request@v3.0.1
               with:
                   comment-tag: gui-screenshots
                   pr-number: ${{ github.event.pull_request.number }}
