@@ -310,11 +310,15 @@ jobs:
             - name: '🦊 Set up Gecko driver'
               id: setup-geckodriver
               if: matrix.browser == 'firefox'
+              env:
+                  GECKODRIVER_VERSION: v0.37.1
+                  GECKODRIVER_SHA256: e815130ea95983e162ae91843b48d3a3ce991735635fce83a647afde21e09f7e
               run: |
-                  curl -s https://api.github.com/repos/mozilla/geckodriver/releases/latest \
-                  | jq -r '.assets | map(select(.name | test("^geckodriver-v.*-linux64.tar.gz$")))[0].browser_download_url' \
-                  | xargs wget -O ${{ runner.temp }}/geckodriver.tar.gz
-                  tar -xzf ${{ runner.temp }}/geckodriver.tar.gz -C /usr/local/bin/
+                  ARCHIVE="${RUNNER_TEMP}/geckodriver.tar.gz"
+                  curl -fsSL --retry 5 --retry-all-errors -o "$ARCHIVE" \
+                      "https://github.com/mozilla/geckodriver/releases/download/${GECKODRIVER_VERSION}/geckodriver-${GECKODRIVER_VERSION}-linux64.tar.gz"
+                  echo "${GECKODRIVER_SHA256}  ${ARCHIVE}" | sha256sum -c -
+                  tar -xzf "$ARCHIVE" -C /usr/local/bin/
             - name: Download screenshots of the last commit on main
               continue-on-error: true
               env:
@@ -401,24 +405,17 @@ jobs:
             - name: '🎥 Set up FFMpeg (Ubuntu)'
               if: runner.os == 'Linux'
               env:
-                  GH_TOKEN: ${{ github.token }}
-                  FFMPEG_MAJOR: '9'
-              # BtbN's "latest" release only carries builds of the newest FFmpeg
-              # release branches, named after the minor version (e.g. n9.1), so
-              # pick the newest build of the pinned major version.
+                  # BtbN keeps daily builds for about two weeks only, but keeps
+                  # the month-end builds, so pin one of those.
+                  FFMPEG_RELEASE: autobuild-2026-11-30-12-45
+                  FFMPEG_ASSET: ffmpeg-n9.1-7-gb19b76de55-linux64-lgpl-shared-9.1.tar.xz
+                  FFMPEG_SHA256: aa4a7da5ba80ffa819dd4eed785a40a5b3e28b513d72e48670208ec8f2afbbfc
               run: |
-                  FFMPEG_ASSET="$(gh api repos/BtbN/FFmpeg-Builds/releases/tags/latest \
-                      --jq ".assets[].name | select(test(\"^ffmpeg-n${FFMPEG_MAJOR}\\\\.[0-9]+-latest-linux64-lgpl-shared-${FFMPEG_MAJOR}\\\\.[0-9]+\\\\.tar\\\\.xz$\"))" \
-                      | sort -V | tail -n 1)"
-                  if [[ -z "$FFMPEG_ASSET" ]]; then
-                      echo "::error::No FFmpeg ${FFMPEG_MAJOR}.x build found in BtbN/FFmpeg-Builds latest release"
-                      exit 1
-                  fi
-                  echo "Using ${FFMPEG_ASSET}"
                   FFMPEG_DIR="${RUNNER_TEMP}/ffmpeg"
                   mkdir -p "$FFMPEG_DIR"
                   curl -fsSL --retry 5 --retry-all-errors -o "${RUNNER_TEMP}/ffmpeg.tar.xz" \
-                      "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/${FFMPEG_ASSET}"
+                      "https://github.com/BtbN/FFmpeg-Builds/releases/download/${FFMPEG_RELEASE}/${FFMPEG_ASSET}"
+                  echo "${FFMPEG_SHA256}  ${RUNNER_TEMP}/ffmpeg.tar.xz" | sha256sum -c -
                   tar -xJf "${RUNNER_TEMP}/ffmpeg.tar.xz" -C "$FFMPEG_DIR" --strip-components=1
                   echo "${FFMPEG_DIR}/bin" >> "$GITHUB_PATH"
                   echo "LD_LIBRARY_PATH=${FFMPEG_DIR}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" >> "$GITHUB_ENV"
