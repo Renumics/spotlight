@@ -1,4 +1,10 @@
 allowBuilds:
+    '@parcel/watcher': false
     '@nestjs/core': false
     '@openapitools/openapi-generator-cli': false
 minimumReleaseAge: 4320
+overrides:
+    # GHSA: glob <= 14.0.5 drops absolute `ignore` patterns when root/cwd contains braces.
+    # No patched 7.x-13.x release exists; jest 30 (^13) and rimraf 3 (via eslint 8,
+    # called with glob disabled) work with the 14.x API.
+    'glob@<14.0.6': ^14.0.9
