@@ -11,8 +11,6 @@ on:
 permissions:
     contents: read
 
-# As long as we use local actions, checkout should be made in workflow before
-# and not in the local actions. Otherwise, no action file found.
 # Checkout with `fetch-depth: 0` is needed by `uv-dynamic-versioning` to get
 # the right package version.
 
@@ -29,7 +27,7 @@ jobs:
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
               id: setup-python-and-uv
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
         outputs:
             version: ${{ steps.setup-python-and-uv.outputs.package-version }}
     prepare-node:
@@ -42,7 +40,7 @@ jobs:
               with:
                   fetch-depth: 0
             - name: '⬢ Set up pnpm environment'
-              uses: ./.github/actions/setup-node-and-pnpm
+              uses: $/.github/actions/setup-node-and-pnpm
     # Check stage
     check-pr:
         name: '🔍 Check if pull request'
@@ -71,10 +69,10 @@ jobs:
               with:
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '⬢ Set up pnpm environment'
               id: setup
-              uses: ./.github/actions/setup-node-and-pnpm
+              uses: $/.github/actions/setup-node-and-pnpm
             - name: Run shellcheck
               if: success() || steps.setup.outcome == 'success'
               uses: ludeeus/action-shellcheck@2.0.0
@@ -151,7 +149,7 @@ jobs:
               with:
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '📝 Build docs'
               run: make docs
             - name: '📥 Store docs'
@@ -175,7 +173,7 @@ jobs:
               with:
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '🗃 Build datasets'
               run: make hdf5-datasets
             - name: '📥 Store datasets'
@@ -196,7 +194,7 @@ jobs:
               with:
                   fetch-depth: 0
             - name: '⬢ Set up pnpm environment'
-              uses: ./.github/actions/setup-node-and-pnpm
+              uses: $/.github/actions/setup-node-and-pnpm
             - name: '🧱 Build frontend'
               run: make build-frontend
               env:
@@ -219,7 +217,7 @@ jobs:
               with:
                   fetch-depth: 0
             - name: '🐍 Set up uv'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
               with:
                   install-dependencies: false
             - name: '📤 Restore frontend'
@@ -248,7 +246,7 @@ jobs:
               with:
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '📤 Restore Spotlight Wheel'
               uses: actions/download-artifact@v8.0.2
               with:
@@ -268,9 +266,9 @@ jobs:
               with:
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '⬢ Set up pnpm environment'
-              uses: ./.github/actions/setup-node-and-pnpm
+              uses: $/.github/actions/setup-node-and-pnpm
             - name: Execute unit tests
               run: make test-unit
     test-docs:
@@ -285,9 +283,9 @@ jobs:
               with:
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '⬢ Set up pnpm environment'
-              uses: ./.github/actions/setup-node-and-pnpm
+              uses: $/.github/actions/setup-node-and-pnpm
             - name: Execute doc tests
               run: make test-docs
     test-ui:
@@ -308,7 +306,7 @@ jobs:
               with:
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '📤 Restore frontend'
               uses: actions/download-artifact@v8.0.2
               with:
@@ -447,7 +445,7 @@ jobs:
                   HOMEBREW_NO_ANALYTICS: '1'
               run: brew install --quiet ffmpeg
             - name: '🐍 Set up uv environment with Python ${{ matrix.python-version }}'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
               with:
                   python-version: ${{ matrix.python-version }}
             - name: Execute integration tests
