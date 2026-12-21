@@ -14,7 +14,6 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'actions/upload-pages-artifact@v3.0.1'
         - 'astral-sh/setup-uv@5a7eac68fb9809dea845d802897dc5c723910fa3'
-        - 'druzsan/setup-matrix@v2.0.0'
         - 'federicocarboni/setup-ffmpeg@v3.1'
         - 'lancemccarthy/action-azureblobupload@v3.5.0'
         - 'ludeeus/action-shellcheck@2.0.0'
@@ -86,11 +85,6 @@ dependencies:
         commit: 'sha1-5a7eac68fb9809dea845d802897dc5c723910fa3'
         owner_id: 115962839
         repo_id: 846733598
-    'druzsan/setup-matrix@v2.0.0':
-        ref: 'v2.0.0'
-        commit: 'sha1-dda6d0cfa6d875b9a4dadffdbfc4993f7790bf79'
-        owner_id: 14849849
-        repo_id: 616488059
     'federicocarboni/setup-ffmpeg@v3.1':
         ref: 'v3.1'
         commit: 'sha1-37062fbf7149fc5578d6c57e08aed62458b375d6'

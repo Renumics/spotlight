@@ -93,49 +93,29 @@ jobs:
         needs:
             - check-pr
         runs-on: ubuntu-latest
-        # `MATRIX` environment variable is set by the local `generate-matrix`
-        # action, so use it as check.
         steps:
-            - name: Checkout code
-              uses: actions/checkout@v6.1.0
-            - name: '🧱 Build test matrix for pull request'
-              if: needs.check-pr.outputs.is-pr == 'true'
-              uses: druzsan/setup-matrix@v2.0.0
-              with:
-                  matrix: |
-                      os: [ubuntu-latest]
-                      python-version: [3.10, 3.11, 3.12, 3.13, 3.14]
-            - name: '🧱 Build test matrix for release'
-              if: env.MATRIX == '' && startsWith(github.ref, 'refs/tags/v')
-              uses: druzsan/setup-matrix@v2.0.0
-              with:
-                  matrix: |
-                      os: [ubuntu-latest, windows-latest, macos-latest]
-                      python-version: [3.10, 3.11, 3.12, 3.13, 3.14]
-            - name: '🧱 Build test matrix for main branch'
-              if: env.MATRIX == '' && github.ref == 'refs/heads/main'
-              uses: druzsan/setup-matrix@v2.0.0
-              with:
-                  matrix: |
-                      os: [ubuntu-latest]
-                      python-version: [3.10, 3.11, 3.12, 3.13, 3.14]
-                      include:
-                          - os: windows-latest
-                            python-version: 3.12
-                          - os: macos-latest
-                            python-version: 3.12
-            - name: '🧱 Build test matrix for development branch'
-              if: env.MATRIX == ''
-              uses: druzsan/setup-matrix@v2.0.0
-              with:
-                  matrix: |
-                      os: [ubuntu-latest]
-                      python-version: [3.12]
-            - name: Print matrix
-              run: echo "$MATRIX" | yq -P '{"matrix":.}'
-            - name: Set output
+            - name: '🧱 Build test matrix'
               id: set-matrix
-              run: echo "matrix=$MATRIX" >> $GITHUB_OUTPUT
+              env:
+                  IS_PR: ${{ needs.check-pr.outputs.is-pr }}
+                  REF: ${{ github.ref }}
+              run: |
+                  ALL_PYTHONS='["3.10", "3.11", "3.12", "3.13", "3.14"]'
+                  if [[ "$IS_PR" == 'true' ]]; then
+                      # pull request
+                      MATRIX="{\"os\": [\"ubuntu-latest\"], \"python-version\": ${ALL_PYTHONS}}"
+                  elif [[ "$REF" == refs/tags/v* ]]; then
+                      # release
+                      MATRIX="{\"os\": [\"ubuntu-latest\", \"windows-latest\", \"macos-latest\"], \"python-version\": ${ALL_PYTHONS}}"
+                  elif [[ "$REF" == 'refs/heads/main' ]]; then
+                      # main branch
+                      MATRIX="{\"os\": [\"ubuntu-latest\"], \"python-version\": ${ALL_PYTHONS}, \"include\": [{\"os\": \"windows-latest\", \"python-version\": \"3.12\"}, {\"os\": \"macos-latest\", \"python-version\": \"3.12\"}]}"
+                  else
+                      # development branch
+                      MATRIX='{"os": ["ubuntu-latest"], "python-version": ["3.12"]}'
+                  fi
+                  jq . <<< "$MATRIX"
+                  echo "matrix=$(jq -c . <<< "$MATRIX")" >> "$GITHUB_OUTPUT"
         outputs:
             matrix: ${{ steps.set-matrix.outputs.matrix }}
     build-docs:
