@@ -329,7 +329,7 @@ jobs:
                   COMMIT_SHA=$(echo "$MAIN_COMMITS" | jq -r ".[$INDEX].sha")
                   mkdir -p build/ui_tests/old-screenshots
                   cd build/ui_tests/old-screenshots
-                  curl -fLO ${AZURE_FOLDER_URL}/${COMMIT_SHA}/screenshots/gui-${{ matrix.browser }}.png
+                  curl -fLO "${AZURE_FOLDER_URL}/${COMMIT_SHA}/screenshots/gui-${{ matrix.browser }}.png"
             - name: '🍱 Test UI on ${{ matrix.browser }}'
               run: make test-ui-${{ matrix.browser }}
             - name: Prepare GUI screenshots

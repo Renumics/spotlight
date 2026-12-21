@@ -1,0 +1,5 @@
+paths:
+    .github/workflows/**/*.yml:
+        ignore:
+            # actionlint does not support same-repository `uses: $/...` refs yet
+            - 'specifying action "\$/\.github/.+" in invalid format because ref is missing'
