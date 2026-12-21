@@ -19,7 +19,7 @@ workflows:
         - 'ludeeus/action-shellcheck@2.0.0'
         - 'nanasess/setup-chromedriver@v2.3.0'
         - 'pnpm/action-setup@41ff72655975bd51cab0327fa583b6e92b6d3061'
-        - 'pypa/gh-action-pypi-publish@v1.13.0'
+        - 'pypa/gh-action-pypi-publish@v1.14.3'
     '.github/workflows/pr.yml':
         - 'thollander/actions-comment-pull-request@v3.0.1'
 dependencies:
@@ -48,9 +48,9 @@ dependencies:
         commit: 'sha1-249970729cb0ef3589644e2896645e5dc5ba9c38'
         owner_id: 44036562
         repo_id: 189476904
-    'actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065':
-        ref: 'v5.6.0'
-        commit: 'sha1-a26af69be951a213d495a4c3e4e4022e16d87065'
+    'actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405':
+        ref: 'v6.2.0'
+        commit: 'sha1-a309ff8b426b58ec0e2a45f0f869d46889d02405'
         owner_id: 44036562
         repo_id: 192625525
     'actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1':
@@ -110,13 +110,13 @@ dependencies:
         commit: 'sha1-41ff72655975bd51cab0327fa583b6e92b6d3061'
         owner_id: 21320719
         repo_id: 262289747
-    'pypa/gh-action-pypi-publish@v1.13.0':
-        ref: 'v1.13.0'
-        commit: 'sha1-ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e'
+    'pypa/gh-action-pypi-publish@v1.14.3':
+        ref: 'v1.14.3'
+        commit: 'sha1-7245906fb61fa33a13554f9d5fb856fe61758086'
         owner_id: 647025
         repo_id: 178055147
         uses:
-            - 'actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065'
+            - 'actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405'
     'thollander/actions-comment-pull-request@v3.0.1':
         ref: 'v3.0.1'
         commit: 'sha1-24bffb9b452ba05a4f3f77933840a6a841d1b32b'

@@ -19,9 +19,11 @@ runs:
     steps:
         - name: Extract versions from .tool-versions
           id: tool-versions
+          env:
+              INPUT_PYTHON_VERSION: ${{ inputs.python-version }}
           run: |
-              if [[ -n "${{ inputs.python-version }}" ]]; then
-                echo "python-version=${{ inputs.python-version }}" >> "$GITHUB_OUTPUT"
+              if [[ -n "$INPUT_PYTHON_VERSION" ]]; then
+                echo "python-version=$INPUT_PYTHON_VERSION" >> "$GITHUB_OUTPUT"
               else
                 echo "python-version=$(awk '/^python / { print $2 }' .tool-versions)" >> "$GITHUB_OUTPUT"
               fi

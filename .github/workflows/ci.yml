@@ -24,6 +24,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
               id: setup-python-and-uv
@@ -38,6 +39,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '⬢ Set up pnpm environment'
               uses: $/.github/actions/setup-node-and-pnpm
@@ -67,6 +69,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
               uses: $/.github/actions/setup-python-and-uv
@@ -127,6 +130,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
               uses: $/.github/actions/setup-python-and-uv
@@ -151,6 +155,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
               uses: $/.github/actions/setup-python-and-uv
@@ -172,6 +177,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '⬢ Set up pnpm environment'
               uses: $/.github/actions/setup-node-and-pnpm
@@ -195,6 +201,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv'
               uses: $/.github/actions/setup-python-and-uv
@@ -224,6 +231,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
               uses: $/.github/actions/setup-python-and-uv
@@ -244,6 +252,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
               uses: $/.github/actions/setup-python-and-uv
@@ -261,6 +270,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
               uses: $/.github/actions/setup-python-and-uv
@@ -284,6 +294,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
               uses: $/.github/actions/setup-python-and-uv
@@ -378,6 +389,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             # FFmpeg is needed by `torchcodec`, which `datasets` uses to encode
             # audio in the Hugging Face tests. Ubuntu and Windows are pinned to
@@ -445,6 +457,8 @@ jobs:
         steps:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
+              with:
+                  persist-credentials: false
             - name: '🐍 Set up Python ${{ matrix.python-version }}'
               uses: actions/setup-python@v6.3.0
               with:
@@ -456,9 +470,12 @@ jobs:
                   name: renumics-spotlight-${{ needs.prepare-python.outputs.version }}
                   path: build/dist
             - name: Install Spotlight
+              shell: bash
+              env:
+                  SPOTLIGHT_VERSION: ${{ needs.prepare-python.outputs.version }}
               run: |
                   pip install --upgrade pip setuptools wheel
-                  pip install --extra-index-url https://download.pytorch.org/whl/cpu --find-links build/dist/ renumics-spotlight[analyzers,torch]==${{ needs.prepare-python.outputs.version }}
+                  pip install --extra-index-url https://download.pytorch.org/whl/cpu --find-links build/dist/ "renumics-spotlight[analyzers,torch]==${SPOTLIGHT_VERSION}"
             - name: Test Spotlight start (Windows)
               if: runner.os == 'Windows'
               run: ./scripts/Test-SpotlightStart.ps1
@@ -504,6 +521,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '📤 Restore core Spotlight'
               uses: actions/download-artifact@v8.0.2
@@ -511,7 +529,7 @@ jobs:
                   name: renumics-spotlight-${{ needs.prepare-python.outputs.version }}
                   path: dist
             - name: '🚀 Publish Spotlight to PyPI'
-              uses: pypa/gh-action-pypi-publish@v1.13.0
+              uses: pypa/gh-action-pypi-publish@v1.14.3
               with:
                   password: ${{ secrets.PYPI_API_TOKEN }}
     deploy-docs:
