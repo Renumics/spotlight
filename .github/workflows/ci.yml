@@ -529,6 +529,38 @@ jobs:
               uses: pypa/gh-action-pypi-publish@v1.14.3
               with:
                   password: ${{ secrets.PYPI_API_TOKEN }}
+    # Not a release prerequisite: a missing SBOM must not block the PyPI release.
+    # `scan.yml` rescans the SBOM of the latest release daily.
+    sbom:
+        name: '📋 Attach SBOM to Release'
+        if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'Renumics/spotlight'
+        permissions:
+            contents: write
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6.1.0
+              with:
+                  persist-credentials: false
+            - name: Install Trivy
+              uses: aquasecurity/setup-trivy@v0.3.1
+              with:
+                  version: v0.77.0
+                  cache: 'true'
+            # Runtime dependencies from `uv.lock` (Python package) and
+            # `pnpm-lock.yaml` (bundled frontend) only, Trivy leaves out dev
+            # dependencies.
+            - name: Write SBOM
+              run: trivy fs --format cyclonedx --output "${RUNNER_TEMP}/sbom-spotlight.cdx.json" .
+            - name: Attach SBOM to the GitHub Release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null; then
+                      echo "::error::No GitHub Release '${GITHUB_REF_NAME}'. Create the release in the GitHub UI, then rerun this job."
+                      exit 1
+                  fi
+                  gh release upload "$GITHUB_REF_NAME" "${RUNNER_TEMP}/sbom-spotlight.cdx.json" --clobber --repo "$GITHUB_REPOSITORY"
     deploy-docs:
         name: '📖 Deploy docs to GitHub Pages'
         # Deploy the latest docs on every push to main.
