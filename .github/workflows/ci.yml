@@ -574,8 +574,6 @@ jobs:
               uses: pypa/gh-action-pypi-publish@v1.14.3
               with:
                   password: ${{ secrets.PYPI_API_TOKEN }}
-    # Not a release prerequisite: a missing SBOM must not block the PyPI release.
-    # `scan.yml` rescans the SBOM of the latest release daily.
     sbom:
         name: '📋 Attach SBOM to Release'
         if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'Renumics/spotlight'
@@ -589,9 +587,6 @@ jobs:
                   persist-credentials: false
             - name: Install Trivy
               uses: $/.github/actions/setup-trivy
-            # Runtime dependencies from `uv.lock` (Python package) and
-            # `pnpm-lock.yaml` (bundled frontend) only, Trivy leaves out dev
-            # dependencies.
             - name: Write SBOM
               env:
                   GH_TOKEN: ${{ github.token }}
