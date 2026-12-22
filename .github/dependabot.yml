@@ -1,5 +1,11 @@
 version: 2
 
+# Version updates are disabled (open-pull-requests-limit: 0).
+# Dependabot only opens PRs for dependencies with known vulnerabilities
+# (security updates). Requires "Dependabot security updates" to be enabled
+# in the repository settings (Settings > Code security).
+# Note: cooldown only applies to version updates, not security updates.
+
 updates:
     - package-ecosystem: github-actions
       directories:
@@ -8,10 +14,12 @@ updates:
           - /.github/actions/setup-python-and-uv
       schedule:
           interval: weekly
+      open-pull-requests-limit: 0
       cooldown:
-          default-days: 7
+          default-days: 3
       groups:
-          github-actions:
+          github-actions-security:
+              applies-to: security-updates
               patterns:
                   - '*'
 
@@ -19,22 +27,24 @@ updates:
       directory: /
       schedule:
           interval: weekly
+      open-pull-requests-limit: 0
       cooldown:
-          default-days: 7
+          default-days: 3
       groups:
-          python-minor-and-patch:
-              update-types:
-                  - minor
-                  - patch
+          python-security:
+              applies-to: security-updates
+              patterns:
+                  - '*'
 
     - package-ecosystem: npm
       directory: /
       schedule:
           interval: weekly
+      open-pull-requests-limit: 0
       cooldown:
-          default-days: 7
+          default-days: 3
       groups:
-          node-minor-and-patch:
-              update-types:
-                  - minor
-                  - patch
+          node-security:
+              applies-to: security-updates
+              patterns:
+                  - '*'
