@@ -107,7 +107,7 @@
     },
     "devDependencies": {
         "@babel/core": "^7.29.7",
-        "@babel/plugin-transform-runtime": "^7.29.7",
+        "@babel/plugin-transform-runtime": "^7.29.18",
         "@babel/runtime": "^7.29.10",
         "@openapitools/openapi-generator-cli": "^2.44.1",
         "@rolldown/plugin-babel": "^0.2.4",
