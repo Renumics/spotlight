@@ -59,6 +59,37 @@ jobs:
         outputs:
             is-pr: ${{ steps.check-pr.outputs.pr_found }}
             number: ${{ steps.check-pr.outputs.number }}
+    check-actions:
+        name: '🔍 Check actions'
+        if: github.event.pull_request.head.repo.full_name != 'Renumics/spotlight'
+        runs-on: ubuntu-latest
+        env:
+            ACTIONLINT_VERSION: 1.7.12
+            ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+            GH_ACTIONS_LOCK_VERSION: v0.5.1
+        steps:
+            - name: Checkout code
+              id: checkout
+              uses: actions/checkout@v6.1.0
+              with:
+                  persist-credentials: false
+            - name: Verify actions.lock
+              if: success() || steps.checkout.outcome == 'success'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  gh extension install github/gh-actions-lock --pin "$GH_ACTIONS_LOCK_VERSION"
+                  gh actions-lock --verify
+            # Ignored messages are configured in `.github/actionlint.yaml`.
+            - name: Check actions
+              if: success() || steps.checkout.outcome == 'success'
+              run: |
+                  ARCHIVE="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+                  curl -fsSL --retry 5 --retry-all-errors -o "${RUNNER_TEMP}/${ARCHIVE}" \
+                      "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${ARCHIVE}"
+                  echo "${ACTIONLINT_SHA256}  ${RUNNER_TEMP}/${ARCHIVE}" | sha256sum -c -
+                  tar -xzf "${RUNNER_TEMP}/${ARCHIVE}" -C "$RUNNER_TEMP" actionlint
+                  "${RUNNER_TEMP}/actionlint" -color
     check:
         name: '🔍 Check'
         needs:
@@ -514,6 +545,7 @@ jobs:
             - prepare-python
             - prepare-node
             - check-pr
+            - check-actions
             - check
             - build-test-matrix
             - build-docs

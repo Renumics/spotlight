@@ -3,9 +3,6 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
-    '.github/workflows/check-actions.yml':
-        - 'actions/checkout@v6.1.0'
-        - 'zizmorcore/zizmor-action@v0.9.2'
     '.github/workflows/ci.yml':
         - '8bitjonny/gh-get-current-pr@4.0.0'
         - 'actions/checkout@v6.1.0'
@@ -28,6 +25,7 @@ workflows:
     '.github/workflows/scan.yml':
         - 'actions/checkout@v6.1.0'
         - 'github/codeql-action@v4.39.6'
+        - 'zizmorcore/zizmor-action@v0.9.2'
 dependencies:
     '8bitjonny/gh-get-current-pr@4.0.0':
         ref: '4.0.0'

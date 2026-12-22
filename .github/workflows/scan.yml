@@ -1,20 +1,48 @@
-name: Scan Release
+name: Scan
 
 on:
+    push:
+        branches: [main]
     schedule:
         - cron: '0 6 * * *'
     workflow_dispatch:
 
 permissions:
-    actions: read
     contents: read
-    security-events: write
 
 jobs:
-    scan-release:
-        name: '🔍 Scan SBOM of Latest Release'
+    scan-actions:
+        name: '🔍 Scan GitHub Actions'
         if: github.repository == 'Renumics/spotlight'
         runs-on: ubuntu-latest
+        permissions:
+            actions: read
+            contents: read
+            security-events: write
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6.1.0
+              with:
+                  persist-credentials: false
+            - name: Scan actions
+              uses: zizmorcore/zizmor-action@v0.9.2
+              with:
+                  inputs: .
+                  advanced-security: 'true'
+                  min-severity: low
+                  min-confidence: low
+                  online-audits: 'false'
+                  version: 1.33.1
+
+    # The SBOM of the latest release does not change with pushes to main.
+    scan-release:
+        name: '🔍 Scan SBOM of Latest Release'
+        if: github.repository == 'Renumics/spotlight' && github.event_name != 'push'
+        runs-on: ubuntu-latest
+        permissions:
+            actions: read
+            contents: read
+            security-events: write
         env:
             SBOM_NAME: spotlight
             # Alerts show up at release/<target>/<package>.
