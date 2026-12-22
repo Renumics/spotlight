@@ -1,8 +1,5 @@
 name: Check GitHub Actions
 
-# Inlined from the `check-actions` and `scan-actions` actions of the private
-# `renumics/actions` repository, which public repositories cannot use.
-
 on:
     pull_request:
     push:

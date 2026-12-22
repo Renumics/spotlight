@@ -542,8 +542,6 @@ jobs:
               uses: pypa/gh-action-pypi-publish@v1.14.3
               with:
                   password: ${{ secrets.PYPI_API_TOKEN }}
-    # Inlined from the `write-sbom` action of the private `renumics/actions`
-    # repository, which public repositories cannot use.
     # Not a release prerequisite: a missing SBOM must not block the PyPI release.
     # `scan.yml` rescans the SBOM of the latest release daily.
     sbom:

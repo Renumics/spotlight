@@ -1,8 +1,5 @@
 name: Scan Release
 
-# Inlined from the `scan-sbom` action of the private `renumics/actions`
-# repository, which public repositories cannot use.
-
 on:
     schedule:
         - cron: '0 6 * * *'
