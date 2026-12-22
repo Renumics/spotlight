@@ -66,7 +66,7 @@ dependencies = [
     "importlib_resources<5.8.0",
     "scikit-image",
     "imagecodecs; platform_machine != 'arm64'",
-    "av<17.1", # PyAV 17.1 dropped `libvorbis`, which `Audio` uses to encode OGG
+    "av<17.2", # PyAV 17.1 dropped `libvorbis`, which `Audio` uses to encode OGG
     "validators",
     "ipywidgets",
     "jinja2",
