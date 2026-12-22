@@ -22,7 +22,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -37,7 +37,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -70,7 +70,7 @@ jobs:
         steps:
             - name: Checkout code
               id: checkout
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
             - name: Verify actions.lock
@@ -98,7 +98,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -172,7 +172,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -187,7 +187,7 @@ jobs:
                   path: build/docs/site/
                   if-no-files-found: error
             - name: '📦 Upload GitHub Pages artifact'
-              uses: actions/upload-pages-artifact@v3.0.1
+              uses: actions/upload-pages-artifact@v5.0.0
               with:
                   path: build/docs/site/
     build-datasets:
@@ -197,7 +197,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -219,7 +219,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -243,7 +243,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -273,7 +273,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -294,7 +294,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -312,7 +312,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -336,7 +336,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -350,7 +350,7 @@ jobs:
             - name: '🎨 Set up Chrome driver'
               if: matrix.browser == 'chrome'
               id: setup-chromedriver
-              uses: nanasess/setup-chromedriver@v2.3.0
+              uses: nanasess/setup-chromedriver@v3.1.0
             - name: '🦊 Set up Gecko driver'
               id: setup-geckodriver
               if: matrix.browser == 'firefox'
@@ -407,7 +407,7 @@ jobs:
                       && github.event.pull_request.head.repo.full_name == 'Renumics/spotlight'
                     )
                   )
-              uses: LanceMcCarthy/Action-AzureBlobUpload@v3.5.0
+              uses: LanceMcCarthy/Action-AzureBlobUpload@v3.19.0
               with:
                   connection_string: ${{ secrets.AZURE_CONNECTION_STRING }}
                   container_name: github-public
@@ -435,7 +435,7 @@ jobs:
         runs-on: ${{ matrix.os }}
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -497,11 +497,11 @@ jobs:
         runs-on: ${{ matrix.os }}
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
             - name: '🐍 Set up Python ${{ matrix.python-version }}'
-              uses: actions/setup-python@v6.3.0
+              uses: actions/setup-python@v7.1.0
               with:
                   python-version: ${{ matrix.python-version }}
                   cache: 'pip'
@@ -561,7 +561,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -582,7 +582,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
             - name: Install Trivy
@@ -622,4 +622,4 @@ jobs:
         steps:
             - name: '📖 Deploy to GitHub Pages'
               id: deployment
-              uses: actions/deploy-pages@v4.0.5
+              uses: actions/deploy-pages@v5.0.1

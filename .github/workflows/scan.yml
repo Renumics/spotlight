@@ -21,7 +21,7 @@ jobs:
             security-events: write
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
             - name: Scan actions
@@ -54,7 +54,7 @@ jobs:
             TIMEOUT: 10m0s
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6.1.0
+              uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
             - name: Install Trivy
@@ -105,7 +105,7 @@ jobs:
                         )
                     ' "${RUNNER_TEMP}/raw.sarif" > "${RUNNER_TEMP}/release.sarif"
             - name: Upload results
-              uses: github/codeql-action/upload-sarif@v4.39.6
+              uses: github/codeql-action/upload-sarif@v4.39.7
               with:
                   sarif_file: ${{ runner.temp }}/release.sarif
                   category: ${{ env.CATEGORY }}
