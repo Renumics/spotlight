@@ -1,0 +1,111 @@
+name: Scan
+
+on:
+    push:
+        branches: [main]
+    schedule:
+        - cron: '0 6 * * *'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    scan-actions:
+        name: '🔍 Scan GitHub Actions'
+        if: github.repository == 'Renumics/spotlight'
+        runs-on: ubuntu-latest
+        permissions:
+            actions: read
+            contents: read
+            security-events: write
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6.1.0
+              with:
+                  persist-credentials: false
+            - name: Scan actions
+              uses: zizmorcore/zizmor-action@v0.9.2
+              with:
+                  inputs: .
+                  advanced-security: 'true'
+                  min-severity: low
+                  min-confidence: low
+                  online-audits: 'false'
+                  version: 1.33.1
+
+    # The SBOM of the latest release does not change with pushes to main.
+    scan-release:
+        name: '🔍 Scan SBOM of Latest Release'
+        if: github.repository == 'Renumics/spotlight' && github.event_name != 'push'
+        runs-on: ubuntu-latest
+        permissions:
+            actions: read
+            contents: read
+            security-events: write
+        env:
+            SBOM_NAME: spotlight
+            # Alerts show up at release/<target>/<package>.
+            TARGET: pypi/spotlight
+            CATEGORY: trivy-release-pypi-spotlight
+            SEVERITIES: HIGH,CRITICAL
+            IGNORE_UNFIXED: 'false'
+            VULN_TYPES: os,library
+            TIMEOUT: 10m0s
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6.1.0
+              with:
+                  persist-credentials: false
+            - name: Install Trivy
+              uses: $/.github/actions/setup-trivy
+            - name: Download SBOM of latest release
+              id: download
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  RELEASE="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)"
+                  echo "Using latest release ${RELEASE}"
+                  if ! gh release download "$RELEASE" --pattern "sbom-${SBOM_NAME}.cdx.json" \
+                      --dir "${RUNNER_TEMP}/sbom" --clobber --repo "$GITHUB_REPOSITORY"; then
+                      echo "::error::Release ${RELEASE} has no sbom-${SBOM_NAME}.cdx.json. Every release must have SBOMs."
+                      exit 1
+                  fi
+                  echo "release=${RELEASE}" >> "$GITHUB_OUTPUT"
+            - name: Scan SBOM
+              run: |
+                  trivy sbom \
+                      --exit-code 0 \
+                      --format sarif \
+                      --ignore-unfixed="$IGNORE_UNFIXED" \
+                      --output "${RUNNER_TEMP}/raw.sarif" \
+                      --pkg-types "$VULN_TYPES" \
+                      --scanners vuln \
+                      --severity "$SEVERITIES" \
+                      --timeout "$TIMEOUT" \
+                      "${RUNNER_TEMP}/sbom/sbom-${SBOM_NAME}.cdx.json"
+            # Alerts are matched by location. Trivy's locations contain package
+            # and runtime versions, so a finding that survives a release would
+            # reopen as a new alert with its age reset. Use
+            # release/<target>/<package> instead and keep the version in the
+            # message only.
+            - name: Use stable alert locations
+              env:
+                  VERSION: ${{ steps.download.outputs.release }}
+              run: |
+                  jq \
+                    --arg prefix "release/${TARGET}" \
+                    --arg version "$VERSION" \
+                    '
+                      .runs[].tool.driver.name = "Trivy (release)"
+                      | .runs[].results[] |= (
+                          (((.message.text // "") | capture("Package: (?<name>[^\n]+)") | .name) // "unknown") as $package
+                          | .locations[0].physicalLocation.artifactLocation = {uri: ($prefix + "/" + $package)}
+                          | if $version != "" then .message.text = "Release: " + $version + "\n" + .message.text else . end
+                        )
+                    ' "${RUNNER_TEMP}/raw.sarif" > "${RUNNER_TEMP}/release.sarif"
+            - name: Upload results
+              uses: github/codeql-action/upload-sarif@v4.39.6
+              with:
+                  sarif_file: ${{ runner.temp }}/release.sarif
+                  category: ${{ env.CATEGORY }}

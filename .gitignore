@@ -6,6 +6,7 @@
 # Build
 dist/
 build/
+/renumics/spotlight/backend/statics
 
 # Dev
 /dev/

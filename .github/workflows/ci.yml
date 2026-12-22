@@ -11,8 +11,6 @@ on:
 permissions:
     contents: read
 
-# As long as we use local actions, checkout should be made in workflow before
-# and not in the local actions. Otherwise, no action file found.
 # Checkout with `fetch-depth: 0` is needed by `uv-dynamic-versioning` to get
 # the right package version.
 
@@ -24,12 +22,13 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
               id: setup-python-and-uv
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
         outputs:
             version: ${{ steps.setup-python-and-uv.outputs.package-version }}
     prepare-node:
@@ -38,11 +37,12 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '⬢ Set up pnpm environment'
-              uses: ./.github/actions/setup-node-and-pnpm
+              uses: $/.github/actions/setup-node-and-pnpm
     # Check stage
     check-pr:
         name: '🔍 Check if pull request'
@@ -53,12 +53,43 @@ jobs:
         steps:
             - name: '🔍 Check if pull request'
               id: check-pr
-              uses: 8BitJonny/gh-get-current-pr@4056877062a1f3b624d5d4c2bedefa9cf51435c9
+              uses: 8BitJonny/gh-get-current-pr@4.0.0
               with:
                   filterOutClosed: true
         outputs:
             is-pr: ${{ steps.check-pr.outputs.pr_found }}
             number: ${{ steps.check-pr.outputs.number }}
+    check-actions:
+        name: '🔍 Check actions'
+        if: github.event.pull_request.head.repo.full_name != 'Renumics/spotlight'
+        runs-on: ubuntu-latest
+        env:
+            ACTIONLINT_VERSION: 1.7.12
+            ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+            GH_ACTIONS_LOCK_VERSION: v0.5.1
+        steps:
+            - name: Checkout code
+              id: checkout
+              uses: actions/checkout@v6.1.0
+              with:
+                  persist-credentials: false
+            - name: Verify actions.lock
+              if: success() || steps.checkout.outcome == 'success'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  gh extension install github/gh-actions-lock --pin "$GH_ACTIONS_LOCK_VERSION"
+                  gh actions-lock --verify
+            # Ignored messages are configured in `.github/actionlint.yaml`.
+            - name: Check actions
+              if: success() || steps.checkout.outcome == 'success'
+              run: |
+                  ARCHIVE="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+                  curl -fsSL --retry 5 --retry-all-errors -o "${RUNNER_TEMP}/${ARCHIVE}" \
+                      "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${ARCHIVE}"
+                  echo "${ACTIONLINT_SHA256}  ${RUNNER_TEMP}/${ARCHIVE}" | sha256sum -c -
+                  tar -xzf "${RUNNER_TEMP}/${ARCHIVE}" -C "$RUNNER_TEMP" actionlint
+                  "${RUNNER_TEMP}/actionlint" -color
     check:
         name: '🔍 Check'
         needs:
@@ -67,17 +98,18 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '⬢ Set up pnpm environment'
               id: setup
-              uses: ./.github/actions/setup-node-and-pnpm
+              uses: $/.github/actions/setup-node-and-pnpm
             - name: Run shellcheck
               if: success() || steps.setup.outcome == 'success'
-              uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38
+              uses: ludeeus/action-shellcheck@2.0.0
               with:
                   ignore_paths: .venv node_modules
             - name: Check code formatting
@@ -95,49 +127,42 @@ jobs:
         needs:
             - check-pr
         runs-on: ubuntu-latest
-        # `MATRIX` environment variable is set by the local `generate-matrix`
-        # action, so use it as check.
         steps:
-            - name: Checkout code
-              uses: actions/checkout@v6
-            - name: '🧱 Build test matrix for pull request'
-              if: needs.check-pr.outputs.is-pr == 'true'
-              uses: druzsan/setup-matrix@dda6d0cfa6d875b9a4dadffdbfc4993f7790bf79
-              with:
-                  matrix: |
+            - name: '🧱 Build test matrix'
+              id: set-matrix
+              env:
+                  IS_PR: ${{ needs.check-pr.outputs.is-pr }}
+                  REF: ${{ github.ref }}
+                  # Quote Python versions, otherwise YAML reads 3.10 as 3.1.
+                  PR_MATRIX: |
                       os: [ubuntu-latest]
-                      python-version: [3.10, 3.11, 3.12, 3.13, 3.14]
-            - name: '🧱 Build test matrix for release'
-              if: env.MATRIX == '' && startsWith(github.ref, 'refs/tags/v')
-              uses: druzsan/setup-matrix@dda6d0cfa6d875b9a4dadffdbfc4993f7790bf79
-              with:
-                  matrix: |
+                      python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
+                  RELEASE_MATRIX: |
                       os: [ubuntu-latest, windows-latest, macos-latest]
-                      python-version: [3.10, 3.11, 3.12, 3.13, 3.14]
-            - name: '🧱 Build test matrix for main branch'
-              if: env.MATRIX == '' && github.ref == 'refs/heads/main'
-              uses: druzsan/setup-matrix@dda6d0cfa6d875b9a4dadffdbfc4993f7790bf79
-              with:
-                  matrix: |
+                      python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
+                  MAIN_MATRIX: |
                       os: [ubuntu-latest]
-                      python-version: [3.10, 3.11, 3.12, 3.13, 3.14]
+                      python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
                       include:
                           - os: windows-latest
-                            python-version: 3.12
+                            python-version: '3.12'
                           - os: macos-latest
-                            python-version: 3.12
-            - name: '🧱 Build test matrix for development branch'
-              if: env.MATRIX == ''
-              uses: druzsan/setup-matrix@dda6d0cfa6d875b9a4dadffdbfc4993f7790bf79
-              with:
-                  matrix: |
+                            python-version: '3.12'
+                  DEV_MATRIX: |
                       os: [ubuntu-latest]
-                      python-version: [3.12]
-            - name: Print matrix
-              run: echo "$MATRIX" | yq -P '{"matrix":.}'
-            - name: Set output
-              id: set-matrix
-              run: echo "matrix=$MATRIX" >> $GITHUB_OUTPUT
+                      python-version: ['3.12']
+              run: |
+                  if [[ "$IS_PR" == 'true' ]]; then
+                      MATRIX="$PR_MATRIX"
+                  elif [[ "$REF" == refs/tags/v* ]]; then
+                      MATRIX="$RELEASE_MATRIX"
+                  elif [[ "$REF" == 'refs/heads/main' ]]; then
+                      MATRIX="$MAIN_MATRIX"
+                  else
+                      MATRIX="$DEV_MATRIX"
+                  fi
+                  yq -P '{"matrix": .}' <<< "$MATRIX"
+                  echo "matrix=$(yq -o=json -I=0 <<< "$MATRIX")" >> "$GITHUB_OUTPUT"
         outputs:
             matrix: ${{ steps.set-matrix.outputs.matrix }}
     build-docs:
@@ -147,21 +172,22 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '📝 Build docs'
               run: make docs
             - name: '📥 Store docs'
-              uses: actions/upload-artifact@v7
+              uses: actions/upload-artifact@v7.0.2
               with:
                   name: docs-${{ needs.prepare-python.outputs.version }}
                   path: build/docs/site/
                   if-no-files-found: error
             - name: '📦 Upload GitHub Pages artifact'
-              uses: actions/upload-pages-artifact@v3
+              uses: actions/upload-pages-artifact@v3.0.1
               with:
                   path: build/docs/site/
     build-datasets:
@@ -171,15 +197,16 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '🗃 Build datasets'
               run: make hdf5-datasets
             - name: '📥 Store datasets'
-              uses: actions/upload-artifact@v7
+              uses: actions/upload-artifact@v7.0.2
               with:
                   name: datasets-${{ needs.prepare-python.outputs.version }}
                   path: build/datasets/
@@ -192,17 +219,18 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '⬢ Set up pnpm environment'
-              uses: ./.github/actions/setup-node-and-pnpm
+              uses: $/.github/actions/setup-node-and-pnpm
             - name: '🧱 Build frontend'
               run: make build-frontend
               env:
                   VERSION: ${{ needs.prepare-python.outputs.version }}
             - name: '📥 Store frontend'
-              uses: actions/upload-artifact@v7
+              uses: actions/upload-artifact@v7.0.2
               with:
                   name: .frontend-${{ needs.prepare-python.outputs.version }}
                   path: build/frontend/
@@ -215,22 +243,23 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
               with:
                   install-dependencies: false
             - name: '📤 Restore frontend'
-              uses: actions/download-artifact@v8
+              uses: actions/download-artifact@v8.0.2
               with:
                   name: .frontend-${{ needs.prepare-python.outputs.version }}
                   path: build/frontend/
             - name: Build Spotlight
               run: make build-wheel
             - name: '📥 Store Spotlight'
-              uses: actions/upload-artifact@v7
+              uses: actions/upload-artifact@v7.0.2
               with:
                   name: renumics-spotlight-${{ needs.prepare-python.outputs.version }}
                   path: build/dist/renumics_spotlight*.whl
@@ -244,13 +273,14 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '📤 Restore Spotlight Wheel'
-              uses: actions/download-artifact@v8
+              uses: actions/download-artifact@v8.0.2
               with:
                   name: renumics-spotlight-${{ needs.prepare-python.outputs.version }}
                   path: build/dist
@@ -264,13 +294,14 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '⬢ Set up pnpm environment'
-              uses: ./.github/actions/setup-node-and-pnpm
+              uses: $/.github/actions/setup-node-and-pnpm
             - name: Execute unit tests
               run: make test-unit
     test-docs:
@@ -281,13 +312,14 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '⬢ Set up pnpm environment'
-              uses: ./.github/actions/setup-node-and-pnpm
+              uses: $/.github/actions/setup-node-and-pnpm
             - name: Execute doc tests
               run: make test-docs
     test-ui:
@@ -304,28 +336,33 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '🐍 Set up uv environment'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
             - name: '📤 Restore frontend'
-              uses: actions/download-artifact@v8
+              uses: actions/download-artifact@v8.0.2
               with:
                   name: .frontend-${{ needs.prepare-python.outputs.version }}
                   path: build/frontend/
             - name: '🎨 Set up Chrome driver'
               if: matrix.browser == 'chrome'
               id: setup-chromedriver
-              uses: nanasess/setup-chromedriver@e93e57b843c0c92788f22483f1a31af8ee48db25
+              uses: nanasess/setup-chromedriver@v2.3.0
             - name: '🦊 Set up Gecko driver'
               id: setup-geckodriver
               if: matrix.browser == 'firefox'
+              env:
+                  GECKODRIVER_VERSION: v0.37.1
+                  GECKODRIVER_SHA256: e815130ea95983e162ae91843b48d3a3ce991735635fce83a647afde21e09f7e
               run: |
-                  curl -s https://api.github.com/repos/mozilla/geckodriver/releases/latest \
-                  | jq -r '.assets | map(select(.name | test("^geckodriver-v.*-linux64.tar.gz$")))[0].browser_download_url' \
-                  | xargs wget -O ${{ runner.temp }}/geckodriver.tar.gz
-                  tar -xzf ${{ runner.temp }}/geckodriver.tar.gz -C /usr/local/bin/
+                  ARCHIVE="${RUNNER_TEMP}/geckodriver.tar.gz"
+                  curl -fsSL --retry 5 --retry-all-errors -o "$ARCHIVE" \
+                      "https://github.com/mozilla/geckodriver/releases/download/${GECKODRIVER_VERSION}/geckodriver-${GECKODRIVER_VERSION}-linux64.tar.gz"
+                  echo "${GECKODRIVER_SHA256}  ${ARCHIVE}" | sha256sum -c -
+                  tar -xzf "$ARCHIVE" -C /usr/local/bin/
             - name: Download screenshots of the last commit on main
               continue-on-error: true
               env:
@@ -340,7 +377,7 @@ jobs:
                   COMMIT_SHA=$(echo "$MAIN_COMMITS" | jq -r ".[$INDEX].sha")
                   mkdir -p build/ui_tests/old-screenshots
                   cd build/ui_tests/old-screenshots
-                  curl -fLO ${AZURE_FOLDER_URL}/${COMMIT_SHA}/screenshots/gui-${{ matrix.browser }}.png
+                  curl -fLO "${AZURE_FOLDER_URL}/${COMMIT_SHA}/screenshots/gui-${{ matrix.browser }}.png"
             - name: '🍱 Test UI on ${{ matrix.browser }}'
               run: make test-ui-${{ matrix.browser }}
             - name: Prepare GUI screenshots
@@ -370,7 +407,7 @@ jobs:
                       && github.event.pull_request.head.repo.full_name == 'Renumics/spotlight'
                     )
                   )
-              uses: LanceMcCarthy/Action-AzureBlobUpload@caa002d5a92f7436062e44f38031c0c3ff17011e
+              uses: LanceMcCarthy/Action-AzureBlobUpload@v3.5.0
               with:
                   connection_string: ${{ secrets.AZURE_CONNECTION_STRING }}
                   container_name: github-public
@@ -382,7 +419,7 @@ jobs:
                   success()
                   || steps.setup-chromedriver.outcome == 'success'
                   || steps.setup-geckodriver.outcome == 'success'
-              uses: actions/upload-artifact@v7
+              uses: actions/upload-artifact@v7.0.2
               with:
                   name: .ui-test-${{ matrix.browser }}-${{ needs.prepare-python.outputs.version }}
                   path: build/ui_tests
@@ -398,8 +435,9 @@ jobs:
         runs-on: ${{ matrix.os }}
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             # FFmpeg is needed by `torchcodec`, which `datasets` uses to encode
             # audio in the Hugging Face tests. Ubuntu and Windows are pinned to
@@ -411,30 +449,23 @@ jobs:
             - name: '🎥 Set up FFMpeg (Ubuntu)'
               if: runner.os == 'Linux'
               env:
-                  GH_TOKEN: ${{ github.token }}
-                  FFMPEG_MAJOR: '9'
-              # BtbN's "latest" release only carries builds of the newest FFmpeg
-              # release branches, named after the minor version (e.g. n9.1), so
-              # pick the newest build of the pinned major version.
+                  # BtbN keeps daily builds for about two weeks only, but keeps
+                  # the month-end builds, so pin one of those.
+                  FFMPEG_RELEASE: autobuild-2026-11-30-12-45
+                  FFMPEG_ASSET: ffmpeg-n9.1-7-gb19b76de55-linux64-lgpl-shared-9.1.tar.xz
+                  FFMPEG_SHA256: aa4a7da5ba80ffa819dd4eed785a40a5b3e28b513d72e48670208ec8f2afbbfc
               run: |
-                  FFMPEG_ASSET="$(gh api repos/BtbN/FFmpeg-Builds/releases/tags/latest \
-                      --jq ".assets[].name | select(test(\"^ffmpeg-n${FFMPEG_MAJOR}\\\\.[0-9]+-latest-linux64-lgpl-shared-${FFMPEG_MAJOR}\\\\.[0-9]+\\\\.tar\\\\.xz$\"))" \
-                      | sort -V | tail -n 1)"
-                  if [[ -z "$FFMPEG_ASSET" ]]; then
-                      echo "::error::No FFmpeg ${FFMPEG_MAJOR}.x build found in BtbN/FFmpeg-Builds latest release"
-                      exit 1
-                  fi
-                  echo "Using ${FFMPEG_ASSET}"
                   FFMPEG_DIR="${RUNNER_TEMP}/ffmpeg"
                   mkdir -p "$FFMPEG_DIR"
                   curl -fsSL --retry 5 --retry-all-errors -o "${RUNNER_TEMP}/ffmpeg.tar.xz" \
-                      "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/${FFMPEG_ASSET}"
+                      "https://github.com/BtbN/FFmpeg-Builds/releases/download/${FFMPEG_RELEASE}/${FFMPEG_ASSET}"
+                  echo "${FFMPEG_SHA256}  ${RUNNER_TEMP}/ffmpeg.tar.xz" | sha256sum -c -
                   tar -xJf "${RUNNER_TEMP}/ffmpeg.tar.xz" -C "$FFMPEG_DIR" --strip-components=1
                   echo "${FFMPEG_DIR}/bin" >> "$GITHUB_PATH"
                   echo "LD_LIBRARY_PATH=${FFMPEG_DIR}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" >> "$GITHUB_ENV"
             - name: '🎥 Set up FFMpeg (Windows)'
               if: runner.os == 'Windows'
-              uses: FedericoCarboni/setup-ffmpeg@37062fbf7149fc5578d6c57e08aed62458b375d6 # v3.1
+              uses: FedericoCarboni/setup-ffmpeg@v3.1
               with:
                   ffmpeg-version: '9.x'
                   linking-type: shared
@@ -447,7 +478,7 @@ jobs:
                   HOMEBREW_NO_ANALYTICS: '1'
               run: brew install --quiet ffmpeg
             - name: '🐍 Set up uv environment with Python ${{ matrix.python-version }}'
-              uses: ./.github/actions/setup-python-and-uv
+              uses: $/.github/actions/setup-python-and-uv
               with:
                   python-version: ${{ matrix.python-version }}
             - name: Execute integration tests
@@ -466,21 +497,26 @@ jobs:
         runs-on: ${{ matrix.os }}
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
+              with:
+                  persist-credentials: false
             - name: '🐍 Set up Python ${{ matrix.python-version }}'
-              uses: actions/setup-python@v6
+              uses: actions/setup-python@v6.3.0
               with:
                   python-version: ${{ matrix.python-version }}
                   cache: 'pip'
             - name: '📤 Restore Spotlight'
-              uses: actions/download-artifact@v8
+              uses: actions/download-artifact@v8.0.2
               with:
                   name: renumics-spotlight-${{ needs.prepare-python.outputs.version }}
                   path: build/dist
             - name: Install Spotlight
+              shell: bash
+              env:
+                  SPOTLIGHT_VERSION: ${{ needs.prepare-python.outputs.version }}
               run: |
                   pip install --upgrade pip setuptools wheel
-                  pip install --extra-index-url https://download.pytorch.org/whl/cpu --find-links build/dist/ renumics-spotlight[analyzers,torch]==${{ needs.prepare-python.outputs.version }}
+                  pip install --extra-index-url https://download.pytorch.org/whl/cpu --find-links build/dist/ "renumics-spotlight[analyzers,torch]==${SPOTLIGHT_VERSION}"
             - name: Test Spotlight start (Windows)
               if: runner.os == 'Windows'
               run: ./scripts/Test-SpotlightStart.ps1
@@ -509,6 +545,7 @@ jobs:
             - prepare-python
             - prepare-node
             - check-pr
+            - check-actions
             - check
             - build-test-matrix
             - build-docs
@@ -524,18 +561,51 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@v6.1.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
             - name: '📤 Restore core Spotlight'
-              uses: actions/download-artifact@v8
+              uses: actions/download-artifact@v8.0.2
               with:
                   name: renumics-spotlight-${{ needs.prepare-python.outputs.version }}
                   path: dist
             - name: '🚀 Publish Spotlight to PyPI'
-              uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e
+              uses: pypa/gh-action-pypi-publish@v1.14.3
               with:
                   password: ${{ secrets.PYPI_API_TOKEN }}
+    sbom:
+        name: '📋 Attach SBOM to Release'
+        if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'Renumics/spotlight'
+        permissions:
+            contents: write
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6.1.0
+              with:
+                  persist-credentials: false
+            - name: Install Trivy
+              uses: $/.github/actions/setup-trivy
+            - name: Write SBOM
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  SBOM_NAME: spotlight
+                  SBOM_PATH: .
+                  RELEASE: ${{ github.ref_name }}
+                  TIMEOUT: 10m0s
+              run: |
+                  OUTPUT_DIR="${RUNNER_TEMP}/sbom"
+                  mkdir -p "$OUTPUT_DIR"
+                  FILE="${OUTPUT_DIR}/sbom-${SBOM_NAME}.cdx.json"
+                  echo "Writing ${FILE} from ${SBOM_PATH}"
+                  trivy fs --format cyclonedx --timeout "$TIMEOUT" --output "$FILE" "$SBOM_PATH"
+                  if ! gh release view "$RELEASE" --repo "$GITHUB_REPOSITORY" > /dev/null; then
+                      echo "::error::No GitHub Release '${RELEASE}' to attach the SBOMs to. Create it in the GitHub UI, then rerun this job."
+                      exit 1
+                  fi
+                  echo "Attaching SBOM to release ${RELEASE}"
+                  gh release upload "$RELEASE" "$FILE" --clobber --repo "$GITHUB_REPOSITORY"
     deploy-docs:
         name: '📖 Deploy docs to GitHub Pages'
         # Deploy the latest docs on every push to main.
@@ -552,4 +622,4 @@ jobs:
         steps:
             - name: '📖 Deploy to GitHub Pages'
               id: deployment
-              uses: actions/deploy-pages@v4
+              uses: actions/deploy-pages@v4.0.5
