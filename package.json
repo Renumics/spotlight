@@ -95,7 +95,7 @@
         "shallowequal": "^1.1.0",
         "short-uuid": "^4.2.2",
         "showdown": "^2.1.0",
-        "simple-statistics": "^7.12.1",
+        "simple-statistics": "^8.0.0",
         "styled-components": "^5.3.11",
         "three": "^0.184.0",
         "three-stdlib": "^2.36.1",
